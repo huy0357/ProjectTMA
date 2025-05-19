@@ -1,13 +1,13 @@
 const express = require('express');
 const config = require('./src/config/config');
-const corsMiddleware = require('./src/middlewares/cors.middleware');
+// const corsMiddleware = require('./src/middlewares/cors.middleware');
 
 const app = express();
 
 // Middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(corsMiddleware);
+// app.use(corsMiddleware);
 
 // Health check endpoint
 app.get('/health', (req, res) => {
