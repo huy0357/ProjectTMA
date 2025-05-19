@@ -3,4 +3,7 @@
 /backend/public
 /backend/.user.ini
 /backend/.htaccess
+/backend/.env.development
+/backend/.env.production
+/backend/package-lock.json
 .idea
