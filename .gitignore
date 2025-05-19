@@ -1,0 +1,6 @@
+/backend/.env
+/backend/node_modules
+/backend/public
+/backend/.user.ini
+/backend/.htaccess
+.idea

@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tải thông tin ứng viên</title>
+    <!-- Bootstrap CSS -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <!-- Bootstrap Icons CSS -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+      rel="stylesheet"
+    />
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.9.359/pdf.min.js"></script>
+    <style>
+      /* Wrapper để cách ly CSS của ocr.html */
+      .ocr-page {
+        background-color: #f8f9fa;
+        display: flex;
+        flex-direction: column;
+        min-height: calc(100vh - 50px); /* Trừ chiều cao của header */
+      }
+
+      /* Đảm bảo header-container không bị ảnh hưởng */
+      .header-container {
+        position: relative;
+        width: 100%;
+      }
+
+      /* Container chính của trang */
+      .ocr-page .container {
+        max-width: 1200px;
+        padding: 10px;
+        margin: 20px auto;
+      }
+
+      /* Style cho form */
+      .ocr-page .upload-form {
+        background: white;
+        padding: 15px;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      }
+
+      .ocr-page .alert {
+        margin-top: 15px;
+      }
+
+      .ocr-page main {
+        flex: 1 0 auto;
+      }
+
+      .ocr-page footer {
+        flex-shrink: 0;
+        width: 100%;
+      }
+
+      .ocr-page .progress-container {
+        margin-top: 15px;
+        display: none;
+      }
+
+      .ocr-page .progress-text {
+        margin-top: 10px;
+        text-align: center;
+        color: #555;
+      }
+
+      .ocr-page #cameraContainer {
+        display: none;
+        margin-top: 15px;
+        text-align: center;
+      }
+
+      .ocr-page #video {
+        width: 100%;
+        max-width: 100%;
+        height: auto;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+      }
+
+      .ocr-page #canvas {
+        display: none;
+        width: 100%;
+        height: auto;
+      }
+
+      .ocr-page #cameraInput {
+        display: none;
+      }
+
+      .ocr-page #previewImage {
+        max-width: 100%;
+        max-height: 500px;
+        margin-top: 15px;
+        border-radius: 5px;
+        display: none;
+      }
+
+      .ocr-page #pdfPreview {
+        margin-top: 15px;
+        display: none;
+        max-height: 500px;
+        overflow-y: auto;
+      }
+
+      .ocr-page #pdfCanvas {
+        width: 100%;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+        margin-bottom: 10px;
+      }
+
+      .ocr-page .candidate-form {
+        display: none;
+        margin-top: 15px;
+        max-height: 500px;
+        overflow-y: auto;
+      }
+
+      .ocr-page .candidate-form .form-control {
+        white-space: pre-wrap;
+      }
+
+      .ocr-page .form-note {
+        margin-top: 5px;
+        font-style: italic;
+        color: #6c757d;
+      }
+
+      .ocr-page .zoom-controls {
+        margin-top: 10px;
+        text-align: center;
+      }
+
+      .ocr-page .zoom-controls button {
+        margin: 0 5px;
+        font-size: 0.9rem;
+      }
+
+      .ocr-page .preview-container,
+      .ocr-page .results-container {
+        display: flex;
+        flex-direction: column;
+        height: 600px;
+      }
+
+      .ocr-page .preview-content {
+        flex-grow: 1;
+        overflow-y: auto;
+        overflow-x: hidden;
+        max-height: 500px;
+      }
+
+      .ocr-page .action-buttons {
+        margin-top: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .ocr-page .nav-buttons {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+
+      @media (max-width: 768px) {
+        .ocr-page .container {
+          margin: 10px auto;
+          padding: 5px;
+        }
+        .ocr-page .upload-form {
+          padding: 10px;
+        }
+        .ocr-page #video,
+        .ocr-page #previewImage,
+        .ocr-page #pdfPreview {
+          max-height: 300px;
+        }
+        .ocr-page .preview-container,
+        .ocr-page .results-container {
+          height: 400px;
+        }
+        .ocr-page .preview-content {
+          max-height: 300px;
+        }
+        .ocr-page .candidate-form {
+          max-height: 300px;
+        }
+        .ocr-page .btn {
+          font-size: 0.9rem;
+          padding: 6px 12px;
+        }
+        .ocr-page .nav-buttons {
+          flex-direction: column;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 15px;
+        }
+        .ocr-page .nav-buttons .btn {
+          width: 100%;
+          max-width: 200px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="header-placeholder"></div>
+    <!-- Nội dung chính, bao trong wrapper -->
+    <div class="ocr-page">
+      <main>
+        <div class="container">
+          <h2 class="text-center mb-3">Đăng tải thông tin ứng viên</h2>
+          <!-- Navigation buttons moved outside upload-form -->
+          
+          <div class="upload-form">
+            <form id="uploadForm">
+              <div class="mb-3">
+                <label for="fileType" class="form-label">
+                  <i class="bi bi-list"></i> Chọn loại file
+                </label>
+                <select class="form-select" id="fileType" onchange="updateFileAccept()">
+                  <option value="image">Ảnh (JPG, PNG)</option>
+                  <option value="pdf">PDF</option>
+                </select>
+              </div>
+              <div class="mb-3">
+                <label for="fileInput" class="form-label">
+                  <i class="bi bi-file-earmark-arrow-up"></i> Tải file lên
+                </label>
+                <input type="file" class="form-control" id="fileInput" accept=".jpg,.jpeg,.png" required />
+              </div>
+              <input type="file" id="cameraInput" accept="image/*" capture="environment" />
+              <button type="button" class="btn btn-primary w-100 mb-3" onclick="triggerCamera()">
+                <i class="bi bi-camera"></i> Chụp Ảnh
+              </button>
+              <button type="button" class="btn btn-danger w-100" onclick="handleUpload()">
+                <i class="bi bi-upload"></i> Tải Lên
+              </button>
+            </form>
+            <div id="cameraContainer">
+              <video id="video" autoplay playsinline></video>
+              <canvas id="canvas"></canvas>
+              <div class="mt-3">
+                <button class="btn btn-primary me-2" onclick="captureImage()">
+                  <i class="bi bi-camera"></i> Chụp
+                </button>
+                <button class="btn btn-danger" onclick="closeCamera()">
+                  <i class="bi bi-x-circle"></i> Đóng Camera
+                </button>
+              </div>
+            </div>
+            <div class="progress-container" id="progressContainer">
+              <div class="progress">
+                <div
+                  id="progressBar"
+                  class="progress-bar progress-bar-striped progress-bar-animated"
+                  role="progressbar"
+                  style="width: 100%"
+                  aria-valuenow="100"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                ></div>
+              </div>
+              <div class="progress-text" id="progressText">Đang xử lý...</div>
+            </div>
+            <div id="alertContainer" class="alert d-none" role="alert"></div>
+            <div class="row file-preview-container" id="filePreviewContainer" style="display: none;">
+              <div class="col-md-6">
+                <div class="preview-container">
+                  <h5>Văn bản đã tải lên</h5>
+                  <div class="preview-content">
+                    <img id="previewImage" src="" alt="Ảnh Đã Tải Lên" />
+                    <div id="pdfPreview">
+                      <canvas id="pdfCanvas"></canvas>
+                    </div>
+                  </div>
+                  <div class="zoom-controls" id="imageZoomControls" style="display: none;">
+                    <button class="btn btn-sm btn-primary" onclick="zoomInImage()">
+                      <i class="bi bi-zoom-in"></i> Phóng To
+                    </button>
+                    <button class="btn btn-sm btn-secondary" onclick="zoomOutImage()">
+                      <i class="bi bi-zoom-out"></i> Thu Nhỏ
+                    </button>
+                  </div>
+                  <div class="zoom-controls" id="pdfZoomControls" style="display: none;">
+                    <button class="btn btn-sm btn-primary" onclick="zoomInPDF()">
+                      <i class="bi bi-zoom-in"></i> Phóng To
+                    </button>
+                    <button class="btn btn-sm btn-secondary" onclick="zoomOutPDF()">
+                      <i class="bi bi-zoom-out"></i> Thu Nhỏ
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="results-container">
+                  <h5>Thông tin ứng viên</h5>
+                  <div id="candidateForm" class="candidate-form">
+                    <div class="mb-3">
+                      <label for="fullName" class="form-label">Họ và Tên</label>
+                      <input type="text" class="form-control" id="fullName" />
+                    </div>
+                    <div class="mb-3">
+                      <label for="dateOfBirth" class="form-label">Ngày Sinh</label>
+                      <input type="text" class="form-control" id="dateOfBirth" />
+                    </div>
+                    <div class="mb-3">
+                      <label for="email" class="form-label">Email</label>
+                      <input type="email" class="form-control" id="email" required />
+                    </div>
+                    <div class="mb-3">
+                      <label for="phoneNumber" class="form-label">Số Điện Thoại</label>
+                      <input type="text" class="form-control" id="phoneNumber" />
+                    </div>
+                    <div class="mb-3">
+                      <label for="workExperience" class="form-label">Kinh Nghiệm Làm Việc</label>
+                      <textarea class="form-control" id="workExperience" rows="3"></textarea>
+                    </div>
+                    <div class="mb-3">
+                      <label for="education" class="form-label">Học Vấn</label>
+                      <input type="text" class="form-control" id="education" />
+                    </div>
+                    <div class="mb-3">
+                      <label for="skills" class="form-label">Kỹ Năng</label>
+                      <input type="text" class="form-control" id="skills" />
+                    </div>
+                    <div class="mb-3">
+                      <label for="jobPosition" class="form-label">Vị trí làm việc</label>
+                      <input type="text" class="form-control" id="jobPosition" />
+                      <small class="form-note">Hãy xem lại thông tin của ứng viên trước khi xác nhận.</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="action-buttons" id="actionButtons" style="display: none;">
+              <div></div>
+              <button id="confirmButton" class="btn btn-success" onclick="showConfirmModal()">
+                <i class="bi bi-check-circle"></i> Xác Nhận
+              </button>
+              <div></div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Modal Xác Nhận -->
+      <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title" id="confirmModalLabel">Xác Nhận Dữ Liệu</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              Bạn có chắc chắn muốn lưu dữ liệu này vào hệ thống?
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                <i class="bi bi-x-circle"></i> Hủy
+              </button>
+              <button type="button" class="btn btn-primary" onclick="confirmAndSaveData()">
+                <i class="bi bi-check-circle"></i> Đồng Ý
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Gửi Thông Báo -->
+      <div class="modal fade" id="notifyModal" tabindex="-1" aria-labelledby="notifyModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title" id="notifyModalLabel">Gửi Thông Báo</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              Bạn có muốn gửi thông báo cho ứng viên không?
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" onclick="closeNotifyModal()">
+                <i class="bi bi-x-circle"></i> Từ Chối
+              </button>
+              <button type="button" class="btn btn-primary" onclick="sendNotification()">
+                <i class="bi bi-send"></i> Gửi Thông Báo
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+     
+
+      let stream = null;
+      let editedData = [];
+      let confirmModal = null;
+      let notifyModal = null;
+      let currentImageUrl = null;
+      let imageScale = 1.0;
+      let pdfScale = 1.0;
+      let currentPDFFile = null;
+      let tempFileName = null; // Lưu tên file tạm thời
+
+      document.addEventListener("DOMContentLoaded", () => {
+        confirmModal = new bootstrap.Modal(document.getElementById("confirmModal"), { keyboard: false });
+        notifyModal = new bootstrap.Modal(document.getElementById("notifyModal"), { keyboard: false });
+      });
+
+      function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result.split(",", 2)[1]);
+          reader.onerror = (error) => reject(error);
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function fileToArrayBuffer(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = (error) => reject(error);
+          reader.readAsArrayBuffer(file);
+        });
+      }
+
+      async function renderPDF(file, scale) {
+        const pdfPreview = document.getElementById("pdfPreview");
+        if (pdfPreview) {
+          pdfPreview.innerHTML = ""; // Xóa các canvas cũ
+          pdfPreview.style.display = "block";
+          document.getElementById("pdfZoomControls").style.display = "block";
+
+          try {
+            const arrayBuffer = await fileToArrayBuffer(file);
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            const totalPages = pdf.numPages;
+
+            for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+              const page = await pdf.getPage(pageNum);
+              const viewport = page.getViewport({ scale: scale });
+
+              const canvas = document.createElement("canvas");
+              canvas.id = `pdfCanvas_${pageNum}`;
+              canvas.width = viewport.width;
+              canvas.height = viewport.height;
+              canvas.style.width = "100%";
+              canvas.style.border = "1px solid #ccc";
+              canvas.style.borderRadius = "5px";
+              canvas.style.marginBottom = "10px";
+
+              pdfPreview.appendChild(canvas);
+
+              const context = canvas.getContext("2d");
+              await page.render({ canvasContext: context, viewport: viewport }).promise;
+            }
+          } catch (error) {
+            console.error("Lỗi render PDF:", error);
+            showAlert(`Lỗi hiển thị PDF: ${error.message}`, "danger");
+            pdfPreview.style.display = "none";
+            document.getElementById("pdfZoomControls").style.display = "none";
+          }
+        } else {
+          console.error("Phần tử pdfPreview không tồn tại.");
+          showAlert("Lỗi: Không thể tìm thấy phần tử hiển thị PDF.", "danger");
+        }
+      }
+
+      function zoomInImage() {
+        imageScale += 0.1;
+        const previewImage = document.getElementById("previewImage");
+        if (previewImage) previewImage.style.transform = `scale(${imageScale})`;
+      }
+
+      function zoomOutImage() {
+        if (imageScale > 0.2) {
+          imageScale -= 0.1;
+          const previewImage = document.getElementById("previewImage");
+          if (previewImage) previewImage.style.transform = `scale(${imageScale})`;
+        }
+      }
+
+      function zoomInPDF() {
+        pdfScale += 0.1;
+        if (currentPDFFile) {
+          renderPDF(currentPDFFile, pdfScale);
+        }
+      }
+
+      function zoomOutPDF() {
+        if (pdfScale > 0.2) {
+          pdfScale -= 0.1;
+          if (currentPDFFile) {
+            renderPDF(currentPDFFile, pdfScale);
+          }
+        }
+      }
+
+      function updateFileAccept() {
+        const fileType = document.getElementById("fileType").value;
+        const fileInput = document.getElementById("fileInput");
+        fileInput.accept = fileType === "image" ? ".jpg,.jpeg,.png" : ".pdf";
+        fileInput.value = "";
+        const previewImage = document.getElementById("previewImage");
+        const pdfPreview = document.getElementById("pdfPreview");
+        const imageZoomControls = document.getElementById("imageZoomControls");
+        const pdfZoomControls = document.getElementById("pdfZoomControls");
+        const filePreviewContainer = document.getElementById("filePreviewContainer");
+        const candidateForm = document.getElementById("candidateForm");
+        const actionButtons = document.getElementById("actionButtons");
+        if (previewImage) previewImage.style.display = "none";
+        if (pdfPreview) {
+          pdfPreview.innerHTML = "";
+          pdfPreview.style.display = "none";
+        }
+        if (imageZoomControls) imageZoomControls.style.display = "none";
+        if (pdfZoomControls) pdfZoomControls.style.display = "none";
+        if (filePreviewContainer) filePreviewContainer.style.display = "none";
+        if (candidateForm) candidateForm.style.display = "none";
+        if (actionButtons) actionButtons.style.display = "none";
+        if (currentImageUrl) {
+          URL.revokeObjectURL(currentImageUrl);
+          currentImageUrl = null;
+        }
+        imageScale = 1.0;
+        pdfScale = 1.0;
+        currentPDFFile = null;
+        tempFileName = null;
+      }
+
+      async function triggerCamera() {
+        const fileType = document.getElementById("fileType").value;
+        if (fileType !== "image") {
+          showAlert("Chụp ảnh chỉ khả dụng khi chọn loại Ảnh (JPG, PNG).", "danger");
+          return;
+        }
+
+        const isMobile = /Mobi|Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        if (isMobile) {
+          const cameraInput = document.getElementById("cameraInput");
+          cameraInput.click();
+          cameraInput.onchange = (event) => {
+            const file = event.target.files[0];
+            if (file) {
+              handleUpload(file);
+            }
+            cameraInput.value = "";
+          };
+        } else {
+          const cameraContainer = document.getElementById("cameraContainer");
+          const video = document.getElementById("video");
+
+          if (cameraContainer) cameraContainer.style.display = "block";
+
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: {
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+              }
+            });
+            video.srcObject = stream;
+            video.play();
+          } catch (error) {
+            showAlert("Không thể truy cập camera: " + error.message, "danger");
+            if (cameraContainer) cameraContainer.style.display = "none";
+          }
+        }
+      }
+
+      function closeCamera() {
+        const cameraContainer = document.getElementById("cameraContainer");
+        const video = document.getElementById("video");
+
+        if (stream) {
+          stream.getTracks().forEach((track) => track.stop());
+          stream = null;
+        }
+        if (video) {
+          video.srcObject = null;
+          video.pause();
+        }
+        if (cameraContainer) cameraContainer.style.display = "none";
+      }
+
+      function captureImage() {
+        const video = document.getElementById("video");
+        const canvas = document.getElementById("canvas");
+
+        if (video && canvas) {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+          canvas.toBlob(async (blob) => {
+            const file = new File([blob], `captured-image-${Date.now()}.jpg`, { type: "image/jpeg" });
+            await handleUpload(file);
+            closeCamera();
+          }, "image/jpeg");
+        }
+      }
+
+      async function saveFileToServer(file) {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        try {
+          const response = await fetch("https://app.jackielino-dev.io.vn/saved_file.php", {
+            method: "POST",
+            body: formData,
+          });
+
+          const result = await response.json();
+          if (response.ok && result.success) {
+            tempFileName = result.temp_filename;
+            return true;
+          } else {
+            throw new Error(result.error || "Unknown error");
+          }
+        } catch (error) {
+          console.error("Lỗi khi lưu file:", error);
+          showAlert(`Lỗi khi lưu file: ${error.message}`, "danger");
+          throw error;
+        }
+      }
+
+      function displayResults(data) {
+        const candidateForm = document.getElementById("candidateForm");
+        const actionButtons = document.getElementById("actionButtons");
+        const filePreviewContainer = document.getElementById("filePreviewContainer");
+
+        console.log("Dữ liệu trả về từ server:", data);
+
+        const dataArray = Array.isArray(data) ? data : data ? [data] : [];
+        console.log("DataArray:", dataArray);
+
+        if (dataArray.length > 0) {
+          console.log("Hiển thị form dữ liệu...");
+          editedData = dataArray;
+          const item = dataArray[0];
+          console.log("Item:", item);
+          document.getElementById("fullName").value = item.full_name || "";
+          document.getElementById("dateOfBirth").value = item.date_of_birth || "";
+          document.getElementById("email").value = item.email || "";
+          document.getElementById("phoneNumber").value = item.phone_number || "";
+          document.getElementById("workExperience").value = item.work_experience || "";
+          document.getElementById("education").value = item.education || "";
+          document.getElementById("skills").value = item.skills || "";
+          const jobPositionInput = document.getElementById("jobPosition");
+          if (jobPositionInput) {
+            jobPositionInput.value = item.job_position || "";
+            console.log("jobPosition value set to:", item.job_position);
+          } else {
+            console.error("Element jobPosition not found!");
+          }
+          if (filePreviewContainer) filePreviewContainer.style.display = "flex";
+          if (candidateForm) candidateForm.style.display = "block";
+          if (actionButtons) actionButtons.style.display = "flex";
+        } else {
+          console.log("Không có dữ liệu để hiển thị form.");
+          if (candidateForm) candidateForm.style.display = "none";
+          if (actionButtons) actionButtons.style.display = "none";
+          showAlert("Không có dữ liệu để hiển thị.", "warning");
+        }
+      }
+
+      function showConfirmModal() {
+        confirmModal.show();
+      }
+
+      async function confirmAndSaveData() {
+    const confirmButton = document.getElementById("confirmButton");
+    if (confirmButton) {
+        confirmButton.disabled = true;
+        confirmButton.textContent = "Đang xác nhận...";
+    }
+
+    try {
+        const formData = {
+            full_name: document.getElementById("fullName").value.trim() || null,
+            date_of_birth: document.getElementById("dateOfBirth").value.trim() || null,
+            email: document.getElementById("email").value.trim() || null,
+            phone_number: document.getElementById("phoneNumber").value.trim() || null,
+            work_experience: document.getElementById("workExperience").value.trim() || null,
+            education: document.getElementById("education").value.trim() || null,
+            skills: document.getElementById("skills").value.trim() || null,
+            job_position: document.getElementById("jobPosition").value.trim() || null,
+            temp_filename: tempFileName
+        };
+
+        if (!formData.email) {
+            showAlert("Email là trường bắt buộc.", "warning");
+            return;
+        }
+
+        const response = await fetch("http://backend.jackielino-dev.io.vn/save-extracted-data", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify([formData]),
+        });
+
+        // Log phản hồi thô từ server
+        const text = await response.text();
+        console.log("Phản hồi thô từ server:", text);
+
+        // Thử phân tích JSON
+        const result = JSON.parse(text);
+        if (response.ok) {
+            showAlert("Xác nhận và lưu dữ liệu thành công!", "success");
+            editedData = result.data;
+            notifyModal.show();
+        } else {
+            showAlert(`Lưu dữ liệu thất bại: ${response.status} - ${result.error || 'Unknown error'}`, "danger");
+        }
+    } catch (error) {
+        showAlert(`Lỗi khi lưu dữ liệu: ${error.message}`, "danger");
+    } finally {
+        if (confirmButton) {
+            confirmButton.disabled = false;
+            confirmButton.textContent = "Xác Nhận";
+        }
+        confirmModal.hide();
+    }
+}
+
+      async function sendNotification() {
+        try {
+          if (editedData.length === 0) {
+            showAlert("Không có dữ liệu để gửi thông báo.", "warning");
+            return;
+          }
+
+          const payload = {
+            data: editedData.map(item => ({
+              id: item.id,
+              full_name: item.full_name,
+              date_of_birth: item.date_of_birth,
+              email: item.email,
+              phone_number: item.phone_number,
+              work_experience: item.work_experience,
+              education: item.education,
+              skills: item.skills,
+              job_position: item.job_position
+            })),
+            domain: window.location.origin,
+          };
+
+          const response = await fetch("https://n8n.jackielino-dev.io.vn/webhook/e2d67578-af1e-4538-9fb8-7c97b1cf4cbb", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+
+          const result = await response.json();
+          if (response.ok) {
+            showAlert("Thông báo đã được gửi tới ứng viên!", "success");
+          } else {
+            showAlert(`Gửi thông báo thất bại: ${response.status} - ${result.error || 'Unknown error'}`, "danger");
+          }
+        } catch (error) {
+          showAlert(`Lỗi khi gửi thông báo: ${error.message}`, "danger");
+        } finally {
+          notifyModal.hide();
+          resetInterface();
+        }
+      }
+
+      function closeNotifyModal() {
+        notifyModal.hide();
+        resetInterface();
+      }
+
+      function resetInterface() {
+        const filePreviewContainer = document.getElementById("filePreviewContainer");
+        const candidateForm = document.getElementById("candidateForm");
+        const actionButtons = document.getElementById("actionButtons");
+        const previewImage = document.getElementById("previewImage");
+        const pdfPreview = document.getElementById("pdfPreview");
+        const imageZoomControls = document.getElementById("imageZoomControls");
+        const pdfZoomControls = document.getElementById("pdfZoomControls");
+
+        if (filePreviewContainer) filePreviewContainer.style.display = "none";
+        if (candidateForm) candidateForm.style.display = "none";
+        if (actionButtons) actionButtons.style.display = "none";
+        if (previewImage) previewImage.style.display = "none";
+        if (pdfPreview) {
+          pdfPreview.innerHTML = "";
+          pdfPreview.style.display = "none";
+        }
+        if (imageZoomControls) imageZoomControls.style.display = "none";
+        if (pdfZoomControls) pdfZoomControls.style.display = "none";
+        if (currentImageUrl) {
+          URL.revokeObjectURL(currentImageUrl);
+          currentImageUrl = null;
+        }
+        imageScale = 1.0;
+        pdfScale = 1.0;
+        currentPDFFile = null;
+        tempFileName = null;
+        editedData = [];
+        document.getElementById("fullName").value = "";
+        document.getElementById("dateOfBirth").value = "";
+        document.getElementById("email").value = "";
+        document.getElementById("phoneNumber").value = "";
+        document.getElementById("workExperience").value = "";
+        document.getElementById("education").value = "";
+        document.getElementById("skills").value = "";
+        document.getElementById("jobPosition").value = "";
+      }
+
+      async function uploadImage(file) {
+        const progressContainer = document.getElementById("progressContainer");
+        const progressText = document.getElementById("progressText");
+
+        try {
+          await saveFileToServer(file);
+          const base64Data = await fileToBase64(file);
+          const payload = {
+            file: base64Data,
+            filename: file.name,
+            domain: window.location.origin,
+          };
+
+          if (progressContainer) progressContainer.style.display = "block";
+          if (progressText) progressText.textContent = "Đang xử lý...";
+
+          const response = await fetch(`https://n8n.jackielino-dev.io.vn/webhook/cd175087-e035-4336-9407-87d93efc3c1e`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+
+          const result = await response.json();
+          console.log("Phản hồi từ n8n (ảnh):", result);
+
+          if (progressContainer) progressContainer.style.display = "none";
+          showAlert("Nhận dữ liệu thành công!", "success");
+          displayResults(result.data || result);
+        } catch (error) {
+          if (progressContainer) progressContainer.style.display = "none";
+          console.error("Image upload error:", error);
+          showAlert(`Lỗi tải ảnh: ${error.message}`, "danger");
+        }
+      }
+
+      async function uploadPDF(file) {
+        const progressContainer = document.getElementById("progressContainer");
+        const progressText = document.getElementById("progressText");
+
+        try {
+          await saveFileToServer(file);
+          const base64Data = await fileToBase64(file);
+          const payload = {
+            file: base64Data,
+            filename: file.name,
+            domain: window.location.origin,
+          };
+          console.log(payload);
+
+          if (progressContainer) progressContainer.style.display = "block";
+          if (progressText) progressText.textContent = "Đang xử lý...";
+
+          const response = await fetch(`https://n8n.jackielino-dev.io.vn/webhook/4be59bd4-28f7-4986-844b-e8fcfbddd234`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+
+          const result = await response.json();
+          console.log("Phản hồi từ n8n (PDF):", result);
+
+          if (progressContainer) progressContainer.style.display = "none";
+          showAlert("Nhận dữ liệu thành công!", "success");
+          displayResults(result.data || result);
+        } catch (error) {
+          if (progressContainer) progressContainer.style.display = "none";
+          console.error("PDF upload error:", error);
+          showAlert(`Lỗi tải PDF: ${error.message}`, "danger");
+        }
+      }
+
+      async function handleUpload(file) {
+        const fileInput = document.getElementById("fileInput");
+        const fileType = document.getElementById("fileType").value;
+        const alertContainer = document.getElementById("alertContainer");
+        const progressContainer = document.getElementById("progressContainer");
+        const previewImage = document.getElementById("previewImage");
+        const pdfPreview = document.getElementById("pdfPreview");
+        const filePreviewContainer = document.getElementById("filePreviewContainer");
+
+        const selectedFile = file || fileInput.files[0];
+
+        if (alertContainer) {
+          alertContainer.classList.add("d-none");
+          alertContainer.classList.remove("alert-success", "alert-danger", "alert-warning", "alert-info");
+          alertContainer.innerHTML = "";
+        }
+        if (progressContainer) progressContainer.style.display = "none";
+        if (previewImage) previewImage.style.display = "none";
+        if (pdfPreview) {
+          pdfPreview.innerHTML = "";
+          pdfPreview.style.display = "none";
+        }
+        const imageZoomControls = document.getElementById("imageZoomControls");
+        const pdfZoomControls = document.getElementById("pdfZoomControls");
+        if (imageZoomControls) imageZoomControls.style.display = "none";
+        if (pdfZoomControls) pdfZoomControls.style.display = "none";
+        if (filePreviewContainer) filePreviewContainer.style.display = "none";
+        const candidateForm = document.getElementById("candidateForm");
+        if (candidateForm) candidateForm.style.display = "none";
+        const actionButtons = document.getElementById("actionButtons");
+        if (actionButtons) actionButtons.style.display = "none";
+
+        if (!selectedFile) {
+          showAlert("Vui lòng chọn một file.", "danger");
+          return;
+        }
+
+        const validImageTypes = ["image/jpeg", "image/png"];
+        const validPDFType = ["application/pdf"];
+        if (fileType === "image" && !validImageTypes.includes(selectedFile.type)) {
+          showAlert("Vui lòng chọn file ảnh (JPG, PNG).", "danger");
+          return;
+        }
+        if (fileType === "pdf" && !validPDFType.includes(selectedFile.type)) {
+          showAlert("Vui lòng chọn file PDF.", "danger");
+          return;
+        }
+
+        if (filePreviewContainer) filePreviewContainer.style.display = "flex";
+        if (selectedFile.type === "application/pdf") {
+          currentPDFFile = selectedFile;
+          await renderPDF(selectedFile, pdfScale);
+        } else {
+          if (currentImageUrl) {
+            URL.revokeObjectURL(currentImageUrl);
+          }
+          currentImageUrl = URL.createObjectURL(selectedFile);
+          if (previewImage) {
+            previewImage.src = currentImageUrl;
+            previewImage.style.display = "block";
+          }
+          if (imageZoomControls) imageZoomControls.style.display = "block";
+        }
+
+        try {
+          if (fileType === "image") {
+            await uploadImage(selectedFile);
+          } else {
+            await uploadPDF(selectedFile);
+          }
+        } catch (error) {
+          if (previewImage) previewImage.style.display = "none";
+          if (pdfPreview) {
+            pdfPreview.innerHTML = "";
+            pdfPreview.style.display = "none";
+          }
+          if (imageZoomControls) imageZoomControls.style.display = "none";
+          if (pdfZoomControls) pdfZoomControls.style.display = "none";
+          if (fileInput) fileInput.value = "";
+          if (filePreviewContainer) filePreviewContainer.style.display = "none";
+          if (currentImageUrl) {
+            URL.revokeObjectURL(currentImageUrl);
+            currentImageUrl = null;
+          }
+          imageScale = 1.0;
+          pdfScale = 1.0;
+          currentPDFFile = null;
+          tempFileName = null;
+        }
+      }
+
+      function showAlert(message, type) {
+        const alertContainer = document.getElementById("alertContainer");
+        if (alertContainer) {
+          alertContainer.classList.remove("d-none");
+          alertContainer.classList.remove("alert-success", "alert-danger", "alert-warning", "alert-info");
+          alertContainer.classList.add(`alert-${type}`);
+          alertContainer.innerHTML = message;
+
+          setTimeout(() => {
+            if (alertContainer) {
+              alertContainer.classList.add("d-none");
+              alertContainer.classList.remove(`alert-${type}`);
+              alertContainer.innerHTML = "";
+            }
+          }, 10000);
+        }
+      }
+    </script>
+  </body>
+   <div id="footer-placeholder"></div>
+  <script src="/public/include.js"></script>
+</html>

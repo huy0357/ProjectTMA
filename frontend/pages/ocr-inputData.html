@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nhập Thông Tin Ứng Viên</title>
+    <!-- Bootstrap CSS -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <!-- Bootstrap Icons CSS -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+      rel="stylesheet"
+    />
+    <style>
+      html {
+        height: 100%;
+      }
+      body {
+        background-color: #f8f9fa;
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        margin: 0;
+      }
+      
+      .input-form {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        margin-bottom: 30px;
+      }
+      .alert {
+        margin-top: 20px;
+      }
+      .error-message {
+        display: none;
+        color: #dc3545;
+        margin-top: 10px;
+      }
+      .progress-container {
+        margin-top: 20px;
+        display: none;
+      }
+      .progress-text {
+        margin-top: 10px;
+        text-align: center;
+        color: #555;
+      }
+      .btn i {
+        margin-right: 8px;
+      }
+      .form-label i {
+        margin-right: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+     <div id="header-placeholder"></div> 
+        
+      <div class="container">
+        <h2 class="text-center mb-4 py-4">Nhập Thông Tin Ứng Viên</h2>
+        <div class="input-form">
+          <form id="inputForm">
+            <div class="mb-3">
+              <label for="fullName" class="form-label">
+                <i class="bi bi-person"></i> Họ và Tên
+              </label>
+              <input
+                type="text"
+                class="form-control"
+                id="fullName"
+                placeholder="Nhập họ và tên"
+                required
+              />
+            </div>
+            <div class="mb-3">
+              <label for="dateOfBirth" class="form-label">
+                <i class="bi bi-calendar"></i> Ngày Sinh
+              </label>
+              <input
+                type="date"
+                class="form-control"
+                id="dateOfBirth"
+                required
+              />
+            </div>
+            <div class="mb-3">
+              <label for="email" class="form-label">
+                <i class="bi bi-envelope"></i> Email
+              </label>
+              <input
+                type="email"
+                class="form-control"
+                id="email"
+                placeholder="Nhập email"
+                required
+              />
+            </div>
+            <div class="mb-3">
+              <label for="phoneNumber" class="form-label">
+                <i class="bi bi-telephone"></i> Số Điện Thoại
+              </label>
+              <input
+                type="tel"
+                class="form-control"
+                id="phoneNumber"
+                placeholder="Nhập số điện thoại"
+                required
+              />
+            </div>
+            <div class="mb-3">
+              <label for="workExperience" class="form-label">
+                <i class="bi bi-briefcase"></i> Kinh Nghiệm Làm Việc
+              </label>
+              <textarea
+                class="form-control"
+                id="workExperience"
+                rows="3"
+                placeholder="Nhập kinh nghiệm làm việc"
+              ></textarea>
+            </div>
+            <div class="mb-3">
+              <label for="education" class="form-label">
+                <i class="bi bi-book"></i> Học Vấn
+              </label>
+              <textarea
+                class="form-control"
+                id="education"
+                rows="3"
+                placeholder="Nhập học vấn"
+              ></textarea>
+            </div>
+            <div class="mb-3">
+              <label for="skills" class="form-label">
+                <i class="bi bi-gear"></i> Kỹ Năng
+              </label>
+              <textarea
+                class="form-control"
+                id="skills"
+                rows="3"
+                placeholder="Nhập kỹ năng"
+              ></textarea>
+            </div>
+            <div class="error-message" id="errorMessage"></div>
+            <button
+              type="submit"
+              class="btn btn-danger w-100"
+            >
+              <i class="bi bi-upload"></i> Tải Lên
+            </button>
+          </form>
+          <div class="progress-container" id="progressContainer">
+            <div class="progress">
+              <div
+                id="progressBar"
+                class="progress-bar progress-bar-striped progress-bar-animated"
+                role="progressbar"
+                style="width: 100%"
+                aria-valuenow="100"
+                aria-valuemin="0"
+                aria-valuemax="100"
+              ></div>
+            </div>
+            <div class="progress-text" id="progressText">Đang xử lý...</div>
+          </div>
+          <div id="alertContainer" class="alert d-none" role="alert"></div>
+        </div>
+      </div>
+    </main>
+
+    <div id="footer-placeholder"></div>
+  <script src="/public/include.js"></script>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      // Xử lý submit form
+      document.getElementById('inputForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const fullName = document.getElementById("fullName").value.trim();
+        const dateOfBirth = document.getElementById("dateOfBirth").value.trim();
+        const email = document.getElementById("email").value.trim();
+        const phoneNumber = document.getElementById("phoneNumber").value.trim();
+        const workExperience = document.getElementById("workExperience").value.trim();
+        const education = document.getElementById("education").value.trim();
+        const skills = document.getElementById("skills").value.trim();
+
+        const errorMessage = document.getElementById('errorMessage');
+        const alertContainer = document.getElementById("alertContainer");
+        const progressContainer = document.getElementById("progressContainer");
+        const progressText = document.getElementById("progressText");
+        const inputForm = document.getElementById("inputForm");
+
+        // Reset lỗi và thông báo
+        errorMessage.style.display = 'none';
+        errorMessage.textContent = '';
+        alertContainer.classList.add("d-none");
+        alertContainer.classList.remove("alert-success", "alert-danger", "alert-warning");
+        alertContainer.innerHTML = "";
+        progressContainer.style.display = "none";
+
+        let errors = [];
+        if (!fullName) errors.push('Họ tên không được để trống');
+        if (!dateOfBirth) errors.push('Ngày sinh không được để trống');
+        if (!email) errors.push('Email không được để trống');
+        if (!phoneNumber) errors.push('Số điện thoại không được để trống');
+        // Không bắt buộc các trường còn lại như kinh nghiệm, học vấn, kỹ năng
+        // if (!workExperience) errors.push('Kinh nghiệm làm việc không được để trống');
+        // if (!education) errors.push('Trình độ học vấn không được để trống');
+        // if (!skills) errors.push('Kỹ năng không được để trống');
+
+        if (errors.length > 0) {
+          errorMessage.textContent = errors.join(', ');
+          errorMessage.style.display = 'block';
+          return;
+        }
+
+        // Tạo payload JSON
+        const payload = {
+          full_name: fullName,
+          date_of_birth: dateOfBirth,
+          email: email,
+          phone_number: phoneNumber,
+          work_experience: workExperience || null,
+          education: education || null,
+          skills: skills || null
+        };
+        
+        // In dữ liệu gửi đi cho backend vào console
+        console.log("Dữ liệu gửi đi cho backend:", payload);
+
+        // Hiển thị thanh tiến trình
+        progressContainer.style.display = "block";
+        progressText.textContent = "Đang xử lý...";
+
+        try {
+          const response = await fetch(
+            "https://app.jackielino-dev.io.vn/indexphp.php",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(payload),
+            }
+          );
+
+          // Ẩn thanh tiến trình sau khi nhận phản hồi
+          progressContainer.style.display = "none";
+
+        if (response.ok) {
+          showAlert("Tải thông tin thành công!", "success");
+          inputForm.reset(); // Xóa form
+        } else {
+          try {
+            const errorData = await response.json(); // Thử parse JSON từ server
+            const errorMessage = errorData.error || "Lỗi không xác định";
+        
+            showAlert(`Tải thông tin thất bại: ${response.status} - ${errorMessage}`, "danger");
+            console.error("Upload failed:", response.status, errorMessage);
+          } catch (e) {
+            // Nếu không phải JSON, fallback sang text
+            const errorText = await response.text();
+            showAlert(`Tải thông tin thất bại: ${response.status} - ${errorText}`, "danger");
+            console.error("Upload failed (non-JSON):", response.status, errorText);
+          }
+        }
+
+        } catch (error) {
+          progressContainer.style.display = "none";
+          console.error("Upload error:", error);
+          showAlert(`Lỗi tải thông tin: ${error.message}`, "danger");
+        }
+      });
+
+      function showAlert(message, type) {
+        const alertContainer = document.getElementById("alertContainer");
+        alertContainer.classList.remove("d-none");
+        alertContainer.classList.remove("alert-success", "alert-danger", "alert-warning");
+        alertContainer.classList.add(`alert-${type}`);
+        alertContainer.innerHTML = message;
+
+        setTimeout(() => {
+          alertContainer.classList.add("d-none");
+          alertContainer.classList.remove(`alert-${type}`);
+          alertContainer.innerHTML = "";
+        }, 3000);
+      }
+    </script>
+  </body>
+</html>
